@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Nabame Technologies Sales Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- bcrypt for password hashing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0a2463; --secondary: #3e92cc; --accent: #2dc7ff; --success: #4cb944;
+      --warning: #fca311; --danger: #d90429; --light: #f8f9fa; --dark: #1e1e24;
+      --gray: #8d99ae; --card-shadow: 0 10px 30px rgba(0,0,0,.08);
+      --transition: all .3s cubic-bezier(.25,.8,.25,1);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+    body{background:#f5f7fa;color:var(--dark)}
+    
+    /* ========== LOADER ========== */
+    #global-loader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      flex-direction: column;
+    }
+    .loader-spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 15px;
+    }
+    .loader-text {
+      color: var(--primary);
+      font-weight: 500;
+    }
+    
+    /* ========== TOAST NOTIFICATIONS ========== */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9998;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      padding: 15px 20px;
+      border-radius: 8px;
+      color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 300px;
+      max-width: 400px;
+      animation: slideIn 0.3s ease;
+      transform: translateX(0);
+    }
+    .toast.hiding {
+      animation: slideOut 0.3s ease forwards;
+    }
+    .toast-success { background: var(--success); }
+    .toast-error { background: var(--danger); }
+    .toast-warning { background: var(--warning); }
+    .toast-info { background: var(--secondary); }
+    .toast-message {
+      flex: 1;
+      margin-right: 15px;
+    }
+    .toast-close {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 18px;
+      opacity: 0.8;
+      transition: var(--transition);
+    }
+    .toast-close:hover {
+      opacity: 1;
+    }
+    
+    /* ========== LOGIN PAGE (WHITE DESIGN) ========== */
+    #login-page{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      background: #ffffff;
+      background-image: linear-gradient(to bottom right, #f8f9fa 0%, #e9ecef 100%);
+    }
+    .login-container{
+      background:#fff;
+      padding:40px;
+      border-radius:15px;
+      box-shadow: var(--card-shadow);
+      width:100%;
+      max-width:450px;
+      text-align:center;
+      border: 1px solid #eaeaea;
+    }
+    .logo{
+      width: 250px;
+      height: 80px;
+      margin: 0 auto 20px;
+      background: #0a2463;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+    .login-container h1{
+      color:var(--primary);
+      margin-bottom:10px;
+      font-size: 24px;
+    }
+    .login-container p{
+      color:var(--gray);
+      margin-bottom:30px;
+      font-size: 14px;
+    }
+    .form-group{
+      margin-bottom:20px;
+      text-align:left
+    }
+    .form-group label{
+      display:block;
+      margin-bottom:8px;
+      font-weight:500;
+      color: #555;
+    }
+    .form-group input,.form-group select,.form-group textarea{
+      width:100%;
+      padding:12px 15px;
+      border:1px solid #ddd;
+      border-radius:8px;
+      font-size:16px;
+      transition: var(--transition);
+      background-color: #fcfcfc;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(10, 36, 99, 0.1);
+    }
+    .login-btn{
+      width:100%;
+      padding:12px;
+      background:var(--primary);
+      color:#fff;
+      border:none;
+      border-radius:8px;
+      font-size:16px;
+      font-weight:600;
+      cursor:pointer;
+      transition:var(--transition);
+      position:relative;
+      margin-top: 10px;
+    }
+    .login-btn:hover:not(:disabled){
+      background:#071a47;
+      transform:translateY(-2px);
+      box-shadow:0 5px 15px rgba(0,0,0,0.1)
+    }
+    .login-btn:disabled{
+      opacity:0.6;
+      cursor:not-allowed;
+    }
+    .error-message{
+      color:var(--danger);
+      margin-top:15px;
+      display:none;
+      font-size: 14px;
+    }
+
+    /* ========== MAIN APP ========== */
+    #app{display:none;min-height:100vh}
+    header{background:#fff;padding:15px 30px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.05);position:sticky;top:0;z-index:10}
+    .header-left{display:flex;align-items:center}
+    .header-logo{
+      width:180px;
+      height:50px;
+      margin-right:15px;
+      background: #0a2463;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      border-radius: 6px;
+    }
+    header h1{color:var(--primary);font-size:18px}
+    .user-info{display:flex;align-items:center;gap:20px; flex-wrap: wrap;}
+    .user-info span {
+      padding: 5px 10px;
+      background: #f0f4f8;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .logout-btn{background:var(--danger);color:#fff;border:none;padding:8px 15px;border-radius:5px;cursor:pointer;transition:var(--transition); font-size: 13px;}
+    .logout-btn:hover{background:#b30320;transform:translateY(-2px)}
+
+    .sidebar{width:280px;background:#fff;height:calc(100vh - 70px);position:fixed;left:0;top:70px;box-shadow:2px 0 10px rgba(0,0,0,.05);overflow-y:auto}
+    .sidebar-menu{list-style:none;padding:20px 0}
+    .sidebar-menu li{padding:12px 25px;cursor:pointer;display:flex;align-items:center;gap:12px;color:var(--dark);transition:var(--transition);border-left:3px solid transparent}
+    .sidebar-menu li i{width:18px;text-align:center}
+    .sidebar-menu li:hover{background:rgba(10,36,99,0.05);border-left:3px solid var(--primary)}
+    .sidebar-menu li.active{background:var(--primary);color:#fff;border-radius:0 6px 6px 0;border-left:3px solid var(--accent)}
+
+    .main-content{margin-left:280px;padding:30px;min-height:calc(100vh - 70px)}
+    .module-section{display:none;animation:fadeIn 0.5s ease}
+    .module-section.active{display:block}
+    .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+    .section-header h2{color:var(--primary);font-size:20px}
+    .section-actions{display:flex;gap:10px}
+    .btn{padding:10px 20px;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:var(--transition);font-weight:500}
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-primary:hover:not(:disabled){background:#071a47;transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,0,0,0.1)}
+    .btn-primary:disabled{opacity:0.6;cursor:not-allowed;}
+    .btn-outline{background:transparent;border:1px solid var(--primary);color:var(--primary)}
+    .btn-outline:hover:not(:disabled){background:var(--primary);color:#fff;transform:translateY(-2px)}
+    .btn-outline:disabled{opacity:0.6;cursor:not-allowed;}
+    .btn-danger{background:var(--danger);color:#fff}
+    .btn-danger:hover:not(:disabled){background:#b30320;transform:translateY(-2px)}
+    .btn-danger:disabled{opacity:0.6;cursor:not-allowed;}
+    .btn-success{background:var(--success);color:#fff}
+    .btn-success:hover:not(:disabled){background:#3a9134;transform:translateY(-2px)}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-bottom:30px}
+    .stat-card{background:#fff;padding:20px;border-radius:10px;box-shadow:var(--card-shadow);transition:var(--transition);position:relative;overflow:hidden}
+    .stat-card:hover{transform:translateY(-5px);box-shadow:0 15px 30px rgba(0,0,0,0.1)}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;width:5px;height:100%;background:var(--primary)}
+    .stat-card h3{font-size:14px;color:var(--gray);margin-bottom:10px}
+    .stat-card .value{font-size:28px;font-weight:600;color:var(--primary)}
+
+    .card{background:#fff;border-radius:10px;box-shadow:var(--card-shadow);padding:20px;margin-bottom:30px;overflow-x:auto;transition:var(--transition)}
+    .card:hover{box-shadow:0 15px 30px rgba(0,0,0,0.1)}
+    .card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+
+    table{width:100%;border-collapse:collapse;margin-top:10px;min-width:600px}
+    th,td{padding:12px 15px;text-align:left;border-bottom:1px solid #eee}
+    th{background:#f8f9fa;font-weight:600}
+    tr:hover{background-color:rgba(10,36,99,0.02)}
+
+    .status-success{color:var(--success);font-weight:500}
+    .status-warning{color:var(--warning);font-weight:500}
+    .status-danger{color:var(--danger);font-weight:500}
+
+    .filters{display:flex;gap:15px;margin-bottom:20px;flex-wrap:wrap}
+    .filters input,.filters select{padding:10px 15px;border:1px solid #ddd;border-radius:8px}
+
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:1000;justify-content:center;align-items:center}
+    .modal-content{background:#fff;border-radius:10px;width:90%;max-width:720px;max-height:90vh;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:modalFadeIn 0.3s ease}
+    .modal-header{padding:20px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+    .close-modal{background:none;border:none;font-size:24px;cursor:pointer;transition:var(--transition)}
+    .close-modal:hover{color:var(--danger)}
+    .modal-body{padding:20px}
+    .form-row{display:flex;gap:15px;margin-bottom:15px}
+    .form-row .form-group{flex:1;margin-bottom:0}
+    .form-actions{padding:20px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:10px}
+
+    .confirmation-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:1000;justify-content:center;align-items:center}
+    .confirmation-content{background:#fff;border-radius:10px;padding:30px;max-width:400px;text-align:center;animation:modalFadeIn 0.3s ease}
+    .confirmation-buttons{display:flex;gap:10px;justify-content:center;margin-top:20px}
+
+    .offline-badge{position:fixed;bottom:20px;right:20px;background:var(--warning);color:#fff;padding:6px 12px;border-radius:6px;font-size:12px;display:none}
+
+    /* ========== PAGINATION ========== */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+      padding: 10px;
+    }
+    .pagination-btn {
+      padding: 8px 15px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .pagination-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .pagination-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .pagination-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .page-info {
+      margin: 0 10px;
+      color: var(--gray);
+    }
+
+    /* role visibility helper classes */
+    .admin-only,.management-only,.sales-only,.inventory-only,.finance-only{display:none}
+
+    /* Animations */
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes modalFadeIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+    @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+    @keyframes slideOut{to{transform:translateX(100%);opacity:0}}
+
+    @media(max-width:900px){
+      .sidebar{position:relative;width:100%;height:auto;top:0}
+      .main-content{margin-left:0;padding:15px}
+      header{flex-direction:column;gap:10px;align-items:flex-start}
+      .card{overflow-x:auto}table{min-width:100%}
+    }
+  </style>
+</head>
+<body>
+  <!-- ========== LOADER ========== -->
+  <div id="global-loader">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Loading...</div>
+  </div>
+
+  <!-- ========== TOAST CONTAINER ========== -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ========== OFFLINE INDICATOR ========== -->
+  <div class="offline-badge" id="offline-badge">OFFLINE – using cache</div>
+
+  <!-- ========== LOGIN ========== -->
+  <div id="login-page">
+    <div class="login-container">
+      <div class="logo">NABAME TECHNOLOGIES</div>
+      <h1>Sales Portal</h1>
+      <p>Secure Sign-In</p>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="username" placeholder="Enter your username">
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Enter your password">
+      </div>
+
+      <div class="form-group">
+        <label>Role</label>
+        <select id="role-select">
+          <option value="">(Choose Role)</option>
+          <option>System Administrator</option>
+          <option>Management</option>
+          <option>Sales Representative</option>
+          <option>Inventory Manager</option>
+          <option>Finance Officer</option>
+        </select>
+      </div>
+
+      <button class="login-btn" id="login-button" onclick="login()">
+        <span id="login-text">Login</span>
+        <span id="login-spinner" style="display:none">🔒 Verifying...</span>
+      </button>
+      <div id="login-error" class="error-message">Invalid username or password</div>
+    </div>
+  </div>
+
+  <!-- ========== MAIN APP ========== -->
+  <div id="app">
+    <header>
+      <div class="header-left">
+        <div class="header-logo">NABAME TECH</div>
+        <h1>Sales Tracking Dashboard</h1>
+      </div>
+      <div class="user-info">
+        <span id="date-display"></span>
+        <span id="user-role-display"></span>
+        <span id="username-display"></span>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="sidebar">
+      <ul class="sidebar-menu">
+        <!-- ===== ADMIN ===== -->
+        <li data-target="admin-module" class="admin-only"><i class="fas fa-user-shield"></i> Admin Dashboard</li>
+        <li data-target="user-management" class="admin-only"><i class="fas fa-users"></i> User Management</li>
+
+        <!-- ===== MANAGEMENT ===== -->
+        <li data-target="management-module" class="management-only"><i class="fas fa-tachometer-alt"></i> Overview</li>
+        <li data-target="performance-module" class="management-only"><i class="fas fa-chart-line"></i> Sales Performance</li>
+
+        <!-- ===== SALES REP ===== -->
+        <li data-target="sales-module" class="sales-only"><i class="fas fa-shopping-cart"></i> My Sales</li>
+        <li data-target="customer-module" class="sales-only"><i class="fas fa-users"></i> Customers</li>
+
+        <!-- ===== INVENTORY ===== -->
+        <li data-target="inventory-module" class="inventory-only"><i class="fas fa-boxes"></i> Inventory</li>
+        <li data-target="add-stock-module" class="inventory-only"><i class="fas fa-plus-circle"></i> Add New Stock</li>
+
+        <!-- ===== FINANCE ===== -->
+        <li data-target="finance-module" class="finance-only"><i class="fas fa-money-bill-wave"></i> Revenue</li>
+        <li data-target="transactions-module" class="finance-only"><i class="fas fa-receipt"></i> Transactions</li>
+      </ul>
+    </div>
+
+    <div class="main-content">
+      <!-- ===== ADMIN DASHBOARD ===== -->
+      <div id="admin-module" class="module-section admin-only">
+        <div class="section-header">
+          <h2>Admin Dashboard</h2>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="showAddStaffModal()"><i class="fas fa-plus"></i> Add User</button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Total System Users</h3><div class="value" id="total-users">0</div></div>
+          <div class="stat-card"><h3>Active Today</h3><div class="value" id="active-today">0</div></div>
+          <div class="stat-card"><h3>Total Sales (Month)</h3><div class="value" id="month-sales">₦0</div></div>
+          <div class="stat-card"><h3>System Status</h3><div class="value status-success">Operational</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Recent System Activity</h3></div>
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody id="admin-activity-body">
+              <tr><td colspan="4" style="text-align:center">Loading activity...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== USER MANAGEMENT (Admin) ===== -->
+      <div id="user-management" class="module-section admin-only">
+        <div class="section-header">
+          <h2>User Management</h2>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="showAddStaffModal()"><i class="fas fa-plus"></i> Add New User</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>All Users</h3></div>
+          <table>
+            <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Branch/Department</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="admin-user-management-body"></tbody>
+          </table>
+          <div class="pagination" id="user-pagination"></div>
+        </div>
+      </div>
+
+      <!-- ===== MANAGEMENT OVERVIEW ===== -->
+      <div id="management-module" class="module-section management-only">
+        <div class="section-header"><h2>Management Overview</h2></div>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Total Revenue (Month)</h3><div class="value" id="mgmt-revenue">₦0</div></div>
+          <div class="stat-card"><h3>Active Sales Reps</h3><div class="value" id="mgmt-reps">0</div></div>
+          <div class="stat-card"><h3>Pending Orders</h3><div class="value" id="mgmt-pending">0</div></div>
+          <div class="stat-card"><h3>Stock Alerts</h3><div class="value status-warning" id="mgmt-alerts">0</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Top Performing Products</h3></div>
+          <canvas id="mgmt-product-chart" height="100"></canvas>
+        </div>
+      </div>
+
+      <!-- ===== SALES PERFORMANCE (Management) ===== -->
+      <div id="performance-module" class="module-section management-only">
+        <div class="section-header"><h2>Sales Team Performance</h2></div>
+        <div class="card">
+          <div class="card-header"><h3>Monthly Performance</h3></div>
+          <table>
+            <thead><tr><th>Sales Representative</th><th>Target</th><th>Achieved</th><th>Progress</th><th>Commission</th></tr></thead>
+            <tbody id="performance-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== SALES REP MODULE ===== -->
+      <div id="sales-module" class="module-section sales-only">
+        <div class="section-header">
+          <h2>My Sales</h2>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="showNewSaleModal()"><i class="fas fa-plus"></i> New Sale</button>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>My Target</h3><div class="value" id="sales-target">₦0</div></div>
+          <div class="stat-card"><h3>Achieved This Month</h3><div class="value" id="sales-achieved">₦0</div></div>
+          <div class="stat-card"><h3>Pending Commissions</h3><div class="value" id="sales-commission">₦0</div></div>
+          <div class="stat-card"><h3>My Rank</h3><div class="value" id="sales-rank">#0</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Recent Sales</h3></div>
+          <table>
+            <thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Quantity</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="sales-rep-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== INVENTORY MODULE ===== -->
+      <div id="inventory-module" class="module-section inventory-only">
+        <div class="section-header">
+          <h2>Current Inventory</h2>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="location.hash='#add-stock-module'; activateSection('add-stock-module')">
+              <i class="fas fa-plus"></i> Add New Product
+            </button>
+            <button class="btn btn-success" onclick="exportInventoryToCSV()"><i class="fas fa-download"></i> Export</button>
+          </div>
+        </div>
+        <div class="filters">
+          <input type="text" id="inventory-search" placeholder="Search products..." onkeyup="filterInventory()">
+          <select id="status-filter" onchange="filterInventory()">
+            <option value="all">All Status</option>
+            <option>In Stock</option><option>Low Stock</option><option>Out of Stock</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Product List</h3></div>
+          <table>
+            <thead><tr><th>Product Name</th><th>Category</th><th>Current Stock</th><th>Cost Price</th><th>Selling Price</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="inventory-table-body"></tbody>
+          </table>
+          <div class="pagination" id="inventory-pagination"></div>
+        </div>
+      </div>
+
+      <!-- ===== ADD STOCK MODULE (Free-form input) ===== -->
+      <div id="add-stock-module" class="module-section inventory-only">
+        <div class="section-header">
+          <h2>Add New Product to Inventory</h2>
+          <div class="section-actions">
+            <button class="btn btn-outline" onclick="location.hash='#inventory-module'; activateSection('inventory-module')">
+              <i class="fas fa-arrow-left"></i> Back to Inventory
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Product Details</h3></div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Product Name *</label>
+                <input type="text" id="new-product-name" placeholder="Enter product name (e.g., Laptop XYZ-2000)">
+              </div>
+              <div class="form-group">
+                <label>Category *</label>
+                <!-- CHANGED FROM SELECT TO INPUT FIELD -->
+                <input type="text" id="new-product-category" placeholder="Enter category (e.g., Electronics, Office Supplies, Hardware)">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Description / Specifications</label>
+                <textarea id="new-product-spec" rows="2" placeholder="Product description, model, specifications..."></textarea>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Initial Quantity *</label>
+                <input type="number" id="new-product-quantity" min="0" value="1">
+              </div>
+              <div class="form-group">
+                <label>Serial Number (Optional)</label>
+                <input type="text" id="new-product-serial" placeholder="Leave blank if not tracked">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Cost Price (₦) *</label>
+                <input type="text" id="new-product-cost" oninput="formatInputAsNumber(this); calculateNewSellingPrice()" placeholder="0">
+              </div>
+              <div class="form-group">
+                <label>Markup Percentage (%) *</label>
+                <input type="number" id="new-product-markup" min="0" value="25" oninput="calculateNewSellingPrice()">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Calculated Selling Price (₦)</label>
+                <input type="text" id="new-product-selling" readonly style="background-color:#f5f5f5;">
+              </div>
+              <div class="form-group">
+                <label>Reorder Threshold</label>
+                <input type="number" id="new-product-threshold" min="0" value="5" placeholder="Alert when stock is below this number">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Supplier Information (Optional)</label>
+                <input type="text" id="new-product-supplier" placeholder="Supplier name">
+              </div>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-outline" onclick="clearNewProductForm()">Clear Form</button>
+            <button class="btn btn-primary" id="add-product-btn" onclick="addNewProduct()">
+              <i class="fas fa-save"></i> Add Product to Inventory
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== FINANCE MODULE ===== -->
+      <div id="finance-module" class="module-section finance-only">
+        <div class="section-header"><h2>Financial Overview</h2></div>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Total Revenue (MTD)</h3><div class="value" id="finance-revenue">₦0</div></div>
+          <div class="stat-card"><h3>Total Expenses</h3><div class="value" id="finance-expenses">₦0</div></div>
+          <div class="stat-card"><h3>Net Profit</h3><div class="value" id="finance-profit">₦0</div></div>
+          <div class="stat-card"><h3>Outstanding Invoices</h3><div class="value status-warning" id="finance-outstanding">0</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Revenue Trends (Last 6 Months)</h3></div>
+          <canvas id="finance-chart" height="100"></canvas>
+        </div>
+      </div>
+
+      <!-- ===== TRANSACTIONS (Finance) ===== -->
+      <div id="transactions-module" class="module-section finance-only">
+        <div class="section-header">
+          <h2>Transaction History</h2>
+          <div class="section-actions">
+            <button class="btn btn-outline" onclick="refreshTransactions()"><i class="fas fa-sync"></i> Refresh</button>
+          </div>
+        </div>
+        <div class="filters">
+          <select id="transaction-type" onchange="filterTransactions()">
+            <option value="all">All Types</option>
+            <option>Sale</option><option>Refund</option><option>Expense</option><option>Payment</option>
+          </select>
+          <input type="date" id="transaction-from" onchange="filterTransactions()">
+          <input type="date" id="transaction-to" onchange="filterTransactions()">
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>All Transactions</h3></div>
+          <table>
+            <thead><tr><th>Date</th><th>ID</th><th>Type</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="transactions-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODALS ===== -->
+  <!-- Add Staff Modal (Admin) -->
+  <div id="add-staff-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add New User</h2>
+        <button class="close-modal" onclick="closeAddStaffModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label>Username *</label><input id="staff-username" placeholder="johndoe"></div>
+          <div class="form-group"><label>Full Name *</label><input id="staff-fullname" placeholder="John Doe"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Role *</label>
+            <select id="staff-role">
+              <option>System Administrator</option><option>Management</option><option>Sales Representative</option>
+              <option>Inventory Manager</option><option>Finance Officer</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Password *</label><input id="staff-password" type="password" placeholder="Minimum 6 characters"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Department/Branch</label><input id="staff-branch" placeholder="e.g., Lagos Branch, Finance Dept"></div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeAddStaffModal()">Cancel</button>
+        <button class="btn btn-primary" id="add-staff-btn" onclick="addStaff()">Add User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Product Modal -->
+  <div id="edit-stock-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Edit Product</h2>
+        <button class="close-modal" onclick="closeEditStockModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-stock-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Product Name</label>
+            <input type="text" id="edit-stock-name">
+          </div>
+          <div class="form-group">
+            <!-- CHANGED FROM SELECT TO INPUT FIELD -->
+            <label>Category</label>
+            <input type="text" id="edit-stock-category" placeholder="Enter category">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="edit-stock-spec" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="edit-stock-quantity" min="0">
+          </div>
+          <div class="form-group">
+            <label>Serial Number (Optional)</label>
+            <input type="text" id="edit-stock-serial">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cost Price (₦)</label>
+            <input type="text" id="edit-stock-cost" oninput="formatInputAsNumber(this); calculateEditSellingPrice()">
+          </div>
+          <div class="form-group">
+            <label>Markup %</label>
+            <input type="number" id="edit-stock-markup" min="0" oninput="calculateEditSellingPrice()">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Selling Price (₦)</label>
+            <input type="text" id="edit-stock-selling" readonly>
+          </div>
+          <div class="form-group">
+            <label>Reorder Threshold</label>
+            <input type="number" id="edit-stock-threshold" min="0">
+          </div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" onclick="closeEditStockModal()">Cancel</button>
+        <button class="btn btn-primary" id="update-stock-btn" onclick="updateStock()">Update Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmation-modal" class="confirmation-modal">
+    <div class="confirmation-content">
+      <h3 id="confirmation-message">Are you sure?</h3>
+      <div class="confirmation-buttons">
+        <button class="btn btn-outline" onclick="closeConfirmationModal()">Cancel</button>
+        <button class="btn btn-danger" id="confirm-action-btn">Yes, continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SCRIPT ===== -->
+  <script>
+    /* ========== SUPABASE CLIENT ========== */
+    // Using your provided Supabase URL and API key
+    const SUPABASE_URL = 'https://nzfpezrspqjbpiwiquoq.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_8dH1aITBY6dbTaO4PNRRjQ_CcNrBjGd';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    /* ========== PAGINATION CONFIG ========== */
+    const PAGINATION_CONFIG = {
+      users: { itemsPerPage: 10, currentPage: 1 },
+      inventory: { itemsPerPage: 10, currentPage: 1 }
+    };
+
+    /* ========== LOCAL-STORAGE KEYS (CACHE) ========== */
+    const LS = {
+      inventory: 'nabame_inventory',
+      sales: 'nabame_sales',
+      customers: 'nabame_customers',
+      users: 'nabame_users',
+      currentUser: 'nabame_current_user',
+      transactions: 'nabame_transactions'
+    };
+
+    /* ========== UTILITY FUNCTIONS ========== */
+    function showToast(message, type = 'info', duration = 5000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type}`;
+      
+      const messageSpan = document.createElement('span');
+      messageSpan.className = 'toast-message';
+      messageSpan.textContent = message;
+      
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'toast-close';
+      closeBtn.innerHTML = '&times;';
+      closeBtn.onclick = () => removeToast(toast);
+      
+      toast.appendChild(messageSpan);
+      toast.appendChild(closeBtn);
+      container.appendChild(toast);
+      
+      if (duration > 0) {
+        setTimeout(() => removeToast(toast), duration);
+      }
+      
+      return toast;
+    }
+    
+    function removeToast(toast) {
+      if (!toast) return;
+      toast.classList.add('hiding');
+      setTimeout(() => {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+      }, 300);
+    }
+
+    function showLoader(message = 'Loading...') {
+      const loader = document.getElementById('global-loader');
+      const loaderText = loader.querySelector('.loader-text');
+      loaderText.textContent = message;
+      loader.style.display = 'flex';
+    }
+    
+    function hideLoader() {
+      document.getElementById('global-loader').style.display = 'none';
+    }
+
+    function showOfflineBadge(){document.getElementById('offline-badge').style.display='block'}
+    function hideOfflineBadge(){document.getElementById('offline-badge').style.display='none'}
+
+    function formatInputAsNumber(inp){const v=inp.value.replace(/[^0-9]/g,'');inp.value=v?parseInt(v,10).toLocaleString('en-US'):''}
+    function parseFormattedNumber(str){if(!str)return 0;return Number(str.replace(/,/g,''))}
+    function formatCurrency(n){return'₦'+(Number(n)||0).toLocaleString()}
+
+    // Password hashing using bcrypt
+    async function hashPassword(password) {
+      return new Promise((resolve, reject) => {
+        bcrypt.hash(password, 10, function(err, hash) {
+          if (err) reject(err);
+          else resolve(hash);
+        });
+      });
+    }
+
+    async function verifyPassword(password, hash) {
+      return new Promise((resolve, reject) => {
+        bcrypt.compare(password, hash, function(err, result) {
+          if (err) reject(err);
+          else resolve(result);
+        });
+      });
+    }
+
+    // Safe Supabase operations
+    async function safeSupabaseOperation(operation, errorMessage = 'Operation failed') {
+      try {
+        return await operation();
+      } catch (error) {
+        console.error(`${errorMessage}:`, error);
+        showToast(`${errorMessage}: ${error.message}`, 'error');
+        throw error;
+      }
+    }
+
+    async function safeSupabaseSelect(table, orderCol = 'id') {
+      return safeSupabaseOperation(
+        async () => {
+          const {data, error} = await supabase.from(table).select('*').order(orderCol, {ascending:true});
+          if (error) throw error;
+          return data || [];
+        },
+        `Failed to fetch ${table}`
+      );
+    }
+
+    async function safeSupabaseUpsert(table, payload) {
+      return safeSupabaseOperation(
+        async () => {
+          const {data, error} = await supabase.from(table).upsert(payload, {onConflict: 'id'});
+          if (error) throw error;
+          return data || [];
+        },
+        `Failed to save ${table}`
+      );
+    }
+
+    async function safeSupabaseDelete(table, id) {
+      return safeSupabaseOperation(
+        async () => {
+          const {data, error} = await supabase.from(table).delete().eq('id', id);
+          if (error) throw error;
+          return data;
+        },
+        `Failed to delete from ${table}`
+      );
+    }
+
+    /* ========== TABLE-SPECIFIC WRAPPERS ========== */
+    async function fetchUsers(){
+      let data;
+      try {
+        data = await safeSupabaseSelect('staff', 'id');
+        localStorage.setItem(LS.users, JSON.stringify(data));
+        hideOfflineBadge();
+      } catch (error) {
+        console.warn('Using cached users:', error);
+        data = JSON.parse(localStorage.getItem(LS.users)) || [];
+        showOfflineBadge();
+      }
+      users = data;
+      return data;
+    }
+
+    async function fetchInventory(){
+      let data;
+      try {
+        data = await safeSupabaseSelect('inventory', 'id');
+        localStorage.setItem(LS.inventory, JSON.stringify(data));
+        hideOfflineBadge();
+      } catch (error) {
+        console.warn('Using cached inventory:', error);
+        data = JSON.parse(localStorage.getItem(LS.inventory)) || [];
+        showOfflineBadge();
+      }
+      inventory = data;
+      return data;
+    }
+
+    async function upsertInventory(item) {
+      // Auto-calculate selling price if not provided
+      if (item.costPrice && item.profitMargin && !item.sellingPrice) {
+        item.sellingPrice = Math.round(item.costPrice * (1 + item.profitMargin / 100));
+      }
+      // Auto-set status based on quantity
+      if (item.quantity !== undefined) {
+        if (item.quantity > (item.reorderThreshold || 10)) item.status = 'In Stock';
+        else if (item.quantity > 0) item.status = 'Low Stock';
+        else item.status = 'Out of Stock';
+      }
+      
+      await safeSupabaseUpsert('inventory', item);
+      await fetchInventory();
+      return item;
+    }
+
+    /* ========== GLOBAL STATE ========== */
+    let inventory = [], sales = [], users = [], currentUser = null;
+
+    /* ========== LOGIN / SESSION ========== */
+    async function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role-select').value.trim();
+      
+      if (!username || !password || !role) {
+        showLoginError('All fields are required');
+        return;
+      }
+
+      const loginBtn = document.getElementById('login-button');
+      const loginText = document.getElementById('login-text');
+      const loginSpinner = document.getElementById('login-spinner');
+      
+      loginBtn.disabled = true;
+      loginText.style.display = 'none';
+      loginSpinner.style.display = 'inline';
+
+      try {
+        await fetchUsers();
+        const user = users.find(u => u.username === username && u.role === role);
+        
+        if (!user) {
+          showLoginError('Invalid username or role');
+          return;
+        }
+
+        const isValid = await verifyPassword(password, user.password);
+        
+        if (!isValid) {
+          showLoginError('Invalid password');
+          return;
+        }
+
+        user.lastLogin = new Date().toISOString();
+        currentUser = user;
+        localStorage.setItem(LS.currentUser, JSON.stringify(user));
+        document.getElementById('login-error').style.display = 'none';
+        showToast(`Welcome back, ${user.name || user.username}!`, 'success');
+        showApp();
+      } catch (error) {
+        console.error('Login error:', error);
+        showLoginError('Login failed. Please try again.');
+      } finally {
+        loginBtn.disabled = false;
+        loginText.style.display = 'inline';
+        loginSpinner.style.display = 'none';
+      }
+    }
+
+    function showLoginError(msg) {
+      const e = document.getElementById('login-error');
+      e.textContent = msg;
+      e.style.display = 'block';
+    }
+
+    function logout() {
+      showToast('Logged out successfully', 'info');
+      currentUser = null;
+      localStorage.removeItem(LS.currentUser);
+      setTimeout(() => location.reload(), 1000);
+    }
+
+    /* ========== UI FLOW ========== */
+    function showApp() {
+      document.getElementById('login-page').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('username-display').textContent = currentUser.name || currentUser.username;
+      document.getElementById('user-role-display').textContent = currentUser.role;
+      applyRoleVisibility();
+      activateFirstSection();
+      loadSectionData();
+    }
+
+    function applyRoleVisibility() {
+      const map = {
+        'System Administrator': ['admin-only'],
+        'Management': ['management-only'],
+        'Sales Representative': ['sales-only'],
+        'Inventory Manager': ['inventory-only'],
+        'Finance Officer': ['finance-only']
+      };
+      
+      document.querySelectorAll('.admin-only,.management-only,.sales-only,.inventory-only,.finance-only').forEach(el => el.style.display = 'none');
+      const classes = map[currentUser.role] || [];
+      classes.forEach(cls => document.querySelectorAll('.' + cls).forEach(el => el.style.display = el.tagName === 'LI' ? 'flex' : 'block'));
+    }
+
+    function activateFirstSection() {
+      document.querySelectorAll('.module-section').forEach(s => {
+        s.style.display = 'none';
+        s.classList.remove('active');
+      });
+      document.querySelectorAll('.sidebar-menu li').forEach(i => i.classList.remove('active'));
+      
+      const firstVisible = Array.from(document.querySelectorAll('.sidebar-menu li')).find(li => li.style.display !== 'none');
+      if (firstVisible) {
+        activateSection(firstVisible.getAttribute('data-target'));
+      }
+    }
+
+    function activateSection(sectionId) {
+      // Update menu
+      document.querySelectorAll('.sidebar-menu li').forEach(i => i.classList.remove('active'));
+      const menuItem = document.querySelector(`.sidebar-menu li[data-target="${sectionId}"]`);
+      if (menuItem) menuItem.classList.add('active');
+      
+      // Show section
+      document.querySelectorAll('.module-section').forEach(s => {
+        s.style.display = 'none';
+        s.classList.remove('active');
+      });
+      const section = document.getElementById(sectionId);
+      if (section) {
+        section.style.display = 'block';
+        section.classList.add('active');
+        loadDataForSection(sectionId);
+      }
+    }
+
+    function setupMenuClicks() {
+      document.querySelectorAll('.sidebar-menu li').forEach(li => {
+        li.addEventListener('click', () => {
+          if (li.style.display === 'none') return;
+          const target = li.getAttribute('data-target');
+          activateSection(target);
+        });
+      });
+      
+      document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+        if (e.target === m) m.style.display = 'none';
+      }));
+    }
+
+    async function loadDataForSection(target) {
+      showLoader(`Loading ${target.replace('-', ' ')}...`);
+      try {
+        switch(target) {
+          case 'admin-module':
+            await loadAdminData();
+            break;
+          case 'user-management':
+            await loadUserManagementData();
+            break;
+          case 'inventory-module':
+            await loadInventoryData();
+            break;
+          case 'add-stock-module':
+            // Form is already there, just ensure calculations work
+            calculateNewSellingPrice();
+            break;
+          case 'finance-module':
+            await loadFinanceData();
+            break;
+          case 'transactions-module':
+            await loadTransactionsData();
+            break;
+          default:
+            // For other sections, just hide loader
+            break;
+        }
+      } catch (error) {
+        console.error(`Failed to load ${target}:`, error);
+        showToast(`Failed to load ${target}`, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    /* ========== SECTION DATA LOADERS ========== */
+    async function loadAdminData() {
+      await fetchUsers();
+      document.getElementById('total-users').textContent = users.length;
+      
+      // Mock data for demo
+      document.getElementById('active-today').textContent = Math.min(users.length, 5);
+      document.getElementById('month-sales').textContent = formatCurrency(users.length * 150000);
+      
+      const activityBody = document.getElementById('admin-activity-body');
+      activityBody.innerHTML = `
+        <tr><td>${new Date().toLocaleTimeString()}</td><td>${currentUser.username}</td><td>Login</td><td>Accessed admin dashboard</td></tr>
+        <tr><td>10:30 AM</td><td>admin</td><td>User Added</td><td>New sales rep: John Doe</td></tr>
+        <tr><td>Yesterday</td><td>manager1</td><td>Report Generated</td><td>Monthly sales report</td></tr>
+      `;
+    }
+
+    async function loadUserManagementData() {
+      await fetchUsers();
+      const tbody = document.getElementById('admin-user-management-body');
+      tbody.innerHTML = '';
+      
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">No users found</td></tr>';
+      } else {
+        users.forEach(u => {
+          tbody.innerHTML += `
+            <tr>
+              <td>${u.username}</td>
+              <td>${u.name || ''}</td>
+              <td>${u.role}</td>
+              <td>${u.branch || 'Not specified'}</td>
+              <td>${u.lastLogin ? new Date(u.lastLogin).toLocaleDateString() : 'Never'}</td>
+              <td><span class="status-success">Active</span></td>
+              <td>
+                <button class="btn btn-outline" style="padding:5px 10px;font-size:12px;">Edit</button>
+                <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="removeStaff(${u.id})">Remove</button>
+              </td>
+            </tr>`;
+        });
+      }
+    }
+
+    async function loadInventoryData() {
+      await fetchInventory();
+      const tbody = document.getElementById('inventory-table-body');
+      tbody.innerHTML = '';
+      
+      if (inventory.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">No inventory items. Add your first product!</td></tr>';
+      } else {
+        inventory.forEach(i => {
+          const statusClass = i.status === 'In Stock' ? 'success' : i.status === 'Low Stock' ? 'warning' : 'danger';
+          tbody.innerHTML += `
+            <tr>
+              <td>${i.name}</td>
+              <td>${i.category || 'Uncategorized'}</td>
+              <td>${i.quantity}</td>
+              <td>${formatCurrency(i.costPrice)}</td>
+              <td>${formatCurrency(i.sellingPrice)}</td>
+              <td><span class="status-${statusClass}">${i.status}</span></td>
+              <td>
+                <button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="showEditStockModal(${i.id})">Edit</button>
+                <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deleteStock(${i.id})">Delete</button>
+              </td>
+            </tr>`;
+        });
+      }
+    }
+
+    async function loadFinanceData() {
+      // Mock finance data
+      document.getElementById('finance-revenue').textContent = formatCurrency(2450000);
+      document.getElementById('finance-expenses').textContent = formatCurrency(1200000);
+      document.getElementById('finance-profit').textContent = formatCurrency(1250000);
+      document.getElementById('finance-outstanding').textContent = '12';
+      
+      // Initialize chart if needed
+      const ctx = document.getElementById('finance-chart');
+      if (ctx) {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [{
+              label: 'Revenue (₦)',
+              data: [1800000, 1950000, 2100000, 2250000, 2350000, 2450000],
+              borderColor: 'rgb(75, 192, 192)',
+              tension: 0.1
+            }]
+          },
+          options: { responsive: true }
+        });
+      }
+    }
+
+    async function loadTransactionsData() {
+      const tbody = document.getElementById('transactions-body');
+      // Mock transactions
+      const transactions = [
+        {id: 'TX-1001', date: '2025-12-24', type: 'Sale', desc: 'Laptop XYZ-2000', amount: 250000, status: 'Completed'},
+        {id: 'TX-1002', date: '2025-12-23', type: 'Sale', desc: 'Office Chair', amount: 45000, status: 'Completed'},
+        {id: 'TX-1003', date: '2025-12-22', type: 'Expense', desc: 'Software License', amount: -120000, status: 'Processed'},
+        {id: 'TX-1004', date: '2025-12-21', type: 'Payment', desc: 'Supplier Payment', amount: -75000, status: 'Completed'},
+        {id: 'TX-1005', date: '2025-12-20', type: 'Refund', desc: 'Customer Refund', amount: -30000, status: 'Pending'}
+      ];
+      
+      tbody.innerHTML = '';
+      transactions.forEach(t => {
+        const amountColor = t.amount >= 0 ? 'var(--success)' : 'var(--danger)';
+        tbody.innerHTML += `
+          <tr>
+            <td>${t.date}</td>
+            <td>${t.id}</td>
+            <td>${t.type}</td>
+            <td>${t.desc}</td>
+            <td style="color:${amountColor};font-weight:bold">${formatCurrency(Math.abs(t.amount))} ${t.amount >= 0 ? '+' : '-'}</td>
+            <td><span class="status-${t.status === 'Completed' ? 'success' : t.status === 'Pending' ? 'warning' : 'info'}">${t.status}</span></td>
+          </tr>`;
+      });
+    }
+
+    /* ========== INVENTORY FUNCTIONS ========== */
+    function calculateNewSellingPrice() {
+      const cost = parseFormattedNumber(document.getElementById('new-product-cost').value);
+      const markup = Number(document.getElementById('new-product-markup').value) || 0;
+      const selling = Math.round(cost * (1 + markup / 100));
+      document.getElementById('new-product-selling').value = selling.toLocaleString();
+    }
+
+    function clearNewProductForm() {
+      document.getElementById('new-product-name').value = '';
+      document.getElementById('new-product-category').value = '';
+      document.getElementById('new-product-spec').value = '';
+      document.getElementById('new-product-quantity').value = '1';
+      document.getElementById('new-product-serial').value = '';
+      document.getElementById('new-product-cost').value = '';
+      document.getElementById('new-product-markup').value = '25';
+      document.getElementById('new-product-selling').value = '';
+      document.getElementById('new-product-threshold').value = '5';
+      document.getElementById('new-product-supplier').value = '';
+      showToast('Form cleared', 'info');
+    }
+
+    async function addNewProduct() {
+      const addBtn = document.getElementById('add-product-btn');
+      const originalText = addBtn.innerHTML;
+      addBtn.disabled = true;
+      addBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+      
+      try {
+        const name = document.getElementById('new-product-name').value.trim();
+        const category = document.getElementById('new-product-category').value.trim(); // Now a text input
+        const spec = document.getElementById('new-product-spec').value.trim();
+        const quantity = Number(document.getElementById('new-product-quantity').value) || 0;
+        const serial = document.getElementById('new-product-serial').value.trim();
+        const costPrice = parseFormattedNumber(document.getElementById('new-product-cost').value);
+        const profitMargin = Number(document.getElementById('new-product-markup').value) || 0;
+        const sellingPrice = parseFormattedNumber(document.getElementById('new-product-selling').value);
+        const reorderThreshold = Number(document.getElementById('new-product-threshold').value) || 5;
+        const supplier = document.getElementById('new-product-supplier').value.trim();
+        
+        if (!name || !category || costPrice <= 0) {
+          showToast('Please fill in required fields: Name, Category, and Cost Price', 'error');
+          return;
+        }
+        
+        if (quantity < 0) {
+          showToast('Quantity cannot be negative', 'error');
+          return;
+        }
+        
+        await fetchInventory();
+        const newId = inventory.length ? Math.max(...inventory.map(i => i.id)) + 1 : 1;
+        
+        const newProduct = {
+          id: newId,
+          name,
+          category, // Now accepts any text value
+          spec,
+          quantity,
+          serial: serial || null,
+          costPrice,
+          profitMargin,
+          sellingPrice: sellingPrice || Math.round(costPrice * (1 + profitMargin / 100)),
+          reorderThreshold,
+          supplier: supplier || null,
+          addedBy: currentUser.username,
+          addedDate: new Date().toISOString(),
+          status: quantity > reorderThreshold ? 'In Stock' : quantity > 0 ? 'Low Stock' : 'Out of Stock'
+        };
+        
+        await upsertInventory(newProduct);
+        showToast(`"${name}" added to inventory successfully!`, 'success');
+        clearNewProductForm();
+        
+        // Optionally switch back to inventory view
+        setTimeout(() => {
+          location.hash = '#inventory-module';
+          activateSection('inventory-module');
+        }, 1500);
+        
+      } catch (error) {
+        console.error('Add product failed:', error);
+        showToast('Failed to add product: ' + error.message, 'error');
+      } finally {
+        addBtn.disabled = false;
+        addBtn.innerHTML = originalText;
+      }
+    }
+
+    function showEditStockModal(id) {
+      const item = inventory.find(i => i.id === id);
+      if (!item) {
+        showToast('Item not found', 'error');
+        return;
+      }
+      
+      document.getElementById('edit-stock-id').value = item.id;
+      document.getElementById('edit-stock-name').value = item.name;
+      document.getElementById('edit-stock-category').value = item.category || ''; // Now a text input
+      document.getElementById('edit-stock-spec').value = item.spec || '';
+      document.getElementById('edit-stock-quantity').value = item.quantity;
+      document.getElementById('edit-stock-serial').value = item.serial || '';
+      document.getElementById('edit-stock-cost').value = item.costPrice.toLocaleString();
+      document.getElementById('edit-stock-markup').value = item.profitMargin || 25;
+      document.getElementById('edit-stock-selling').value = item.sellingPrice.toLocaleString();
+      document.getElementById('edit-stock-threshold').value = item.reorderThreshold || 5;
+      
+      document.getElementById('edit-stock-modal').style.display = 'flex';
+    }
+
+    function closeEditStockModal() {
+      document.getElementById('edit-stock-modal').style.display = 'none';
+    }
+
+    function calculateEditSellingPrice() {
+      const cost = parseFormattedNumber(document.getElementById('edit-stock-cost').value);
+      const markup = Number(document.getElementById('edit-stock-markup').value) || 0;
+      const selling = Math.round(cost * (1 + markup / 100));
+      document.getElementById('edit-stock-selling').value = selling.toLocaleString();
+    }
+
+    async function updateStock() {
+      const updateBtn = document.getElementById('update-stock-btn');
+      const originalText = updateBtn.innerHTML;
+      updateBtn.disabled = true;
+      updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+      
+      try {
+        const id = Number(document.getElementById('edit-stock-id').value);
+        const item = inventory.find(i => i.id === id);
+        
+        if (!item) {
+          showToast('Item not found', 'error');
+          return;
+        }
+        
+        item.name = document.getElementById('edit-stock-name').value.trim();
+        item.category = document.getElementById('edit-stock-category').value.trim(); // Now a text input
+        item.spec = document.getElementById('edit-stock-spec').value.trim();
+        item.quantity = Number(document.getElementById('edit-stock-quantity').value) || 0;
+        item.serial = document.getElementById('edit-stock-serial').value.trim() || null;
+        item.costPrice = parseFormattedNumber(document.getElementById('edit-stock-cost').value);
+        item.profitMargin = Number(document.getElementById('edit-stock-markup').value) || 0;
+        item.sellingPrice = parseFormattedNumber(document.getElementById('edit-stock-selling').value);
+        item.reorderThreshold = Number(document.getElementById('edit-stock-threshold').value) || 5;
+        
+        await upsertInventory(item);
+        closeEditStockModal();
+        await loadInventoryData();
+        showToast('Product updated successfully!', 'success');
+      } catch (error) {
+        console.error('Update failed:', error);
+        showToast('Failed to update product', 'error');
+      } finally {
+        updateBtn.disabled = false;
+        updateBtn.innerHTML = originalText;
+      }
+    }
+
+    async function deleteStock(id) {
+      showConfirmation('Are you sure you want to delete this product? This action cannot be undone.', async () => {
+        try {
+          const ok = await safeSupabaseDelete('inventory', id);
+          if (ok) {
+            await fetchInventory();
+            await loadInventoryData();
+            showToast('Product deleted successfully', 'success');
+          } else {
+            showToast('Failed to delete product', 'error');
+          }
+        } catch (error) {
+          console.error('Delete failed:', error);
+          showToast('Delete failed: ' + error.message, 'error');
+        }
+      });
+    }
+
+    function filterInventory() {
+      const searchTerm = document.getElementById('inventory-search').value.toLowerCase();
+      const statusFilter = document.getElementById('status-filter').value;
+      
+      const filtered = inventory.filter(item => {
+        const matchesSearch = 
+          item.name.toLowerCase().includes(searchTerm) ||
+          (item.category && item.category.toLowerCase().includes(searchTerm)) ||
+          (item.spec && item.spec.toLowerCase().includes(searchTerm));
+        
+        const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+        
+        return matchesSearch && matchesStatus;
+      });
+      
+      const tbody = document.getElementById('inventory-table-body');
+      tbody.innerHTML = '';
+      
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center">No matching products found</td></tr>';
+      } else {
+        filtered.forEach(i => {
+          const statusClass = i.status === 'In Stock' ? 'success' : i.status === 'Low Stock' ? 'warning' : 'danger';
+          tbody.innerHTML += `
+            <tr>
+              <td>${i.name}</td>
+              <td>${i.category || 'Uncategorized'}</td>
+              <td>${i.quantity}</td>
+              <td>${formatCurrency(i.costPrice)}</td>
+              <td>${formatCurrency(i.sellingPrice)}</td>
+              <td><span class="status-${statusClass}">${i.status}</span></td>
+              <td>
+                <button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" onclick="showEditStockModal(${i.id})">Edit</button>
+                <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deleteStock(${i.id})">Delete</button>
+              </td>
+            </tr>`;
+        });
+      }
+    }
+
+    function exportInventoryToCSV() {
+      if (inventory.length === 0) {
+        showToast('No inventory data to export', 'warning');
+        return;
+      }
+      
+      const headers = ['Product Name', 'Category', 'Quantity', 'Cost Price', 'Selling Price', 'Status', 'Last Updated'];
+      const csvData = [
+        headers.join(','),
+        ...inventory.map(item => [
+          `"${item.name || ''}"`,
+          `"${item.category || ''}"`,
+          item.quantity,
+          item.costPrice,
+          item.sellingPrice,
+          `"${item.status || ''}"`,
+          `"${item.addedDate ? new Date(item.addedDate).toLocaleDateString() : ''}"`
+        ].join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csvData], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nabame_inventory_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      showToast('Inventory exported to CSV successfully!', 'success');
+    }
+
+    /* ========== MODAL FUNCTIONS ========== */
+    function showAddStaffModal() {
+      document.getElementById('add-staff-modal').style.display = 'flex';
+    }
+
+    function closeAddStaffModal() {
+      document.getElementById('add-staff-modal').style.display = 'none';
+    }
+
+    async function addStaff() {
+      const addBtn = document.getElementById('add-staff-btn');
+      const originalText = addBtn.innerHTML;
+      addBtn.disabled = true;
+      addBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+      
+      try {
+        const username = document.getElementById('staff-username').value.trim();
+        const fullName = document.getElementById('staff-fullname').value.trim();
+        const role = document.getElementById('staff-role').value;
+        const password = document.getElementById('staff-password').value;
+        const branch = document.getElementById('staff-branch').value;
+        
+        if (!username || !fullName || !role || !password) {
+          showToast('Required fields: Username, Full Name, Role, and Password', 'error');
+          return;
+        }
+        
+        if (password.length < 6) {
+          showToast('Password must be at least 6 characters', 'error');
+          return;
+        }
+        
+        await fetchUsers();
+        
+        if (users.some(u => u.username === username)) {
+          showToast('Username already exists', 'error');
+          return;
+        }
+        
+        const hashedPassword = await hashPassword(password);
+        const newStaff = {
+          id: users.length ? Math.max(...users.map(u => u.id)) + 1 : 1,
+          username,
+          name: fullName,
+          role,
+          password: hashedPassword,
+          branch: branch || null,
+          lastLogin: new Date().toISOString(),
+          status: 'Active'
+        };
+        
+        await safeSupabaseUpsert('staff', newStaff);
+        closeAddStaffModal();
+        await fetchUsers();
+        await loadUserManagementData();
+        showToast('User added successfully!', 'success');
+        
+        // Clear form
+        document.getElementById('staff-username').value = '';
+        document.getElementById('staff-fullname').value = '';
+        document.getElementById('staff-password').value = '';
+        document.getElementById('staff-branch').value = '';
+      } catch (error) {
+        console.error('Add staff failed:', error);
+        showToast('Failed to add user: ' + error.message, 'error');
+      } finally {
+        addBtn.disabled = false;
+        addBtn.innerHTML = originalText;
+      }
+    }
+
+    function showConfirmation(msg, onOk) {
+      document.getElementById('confirmation-message').textContent = msg;
+      document.getElementById('confirm-action-btn').onclick = () => {
+        onOk();
+        closeConfirmationModal();
+      };
+      document.getElementById('confirmation-modal').style.display = 'flex';
+    }
+
+    function closeConfirmationModal() {
+      document.getElementById('confirmation-modal').style.display = 'none';
+    }
+
+    /* ========== INITIALIZE ========== */
+    async function init() {
+      setupMenuClicks();
+      updateDateDisplay();
+      
+      // Handle hash navigation
+      window.addEventListener('hashchange', () => {
+        const hash = location.hash.substring(1);
+        if (hash && document.getElementById(hash)) {
+          activateSection(hash);
+        }
+      });
+      
+      // Check for existing session
+      const savedUser = localStorage.getItem(LS.currentUser);
+      if (savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          await fetchUsers();
+          const userExists = users.some(u => u.id === currentUser.id && u.username === currentUser.username);
+          
+          if (userExists) {
+            showApp();
+          } else {
+            localStorage.removeItem(LS.currentUser);
+            showToast('Session expired. Please login again.', 'warning');
+            document.getElementById('login-page').style.display = 'flex';
+          }
+        } catch (error) {
+          console.error('Session restore failed:', error);
+          localStorage.removeItem(LS.currentUser);
+          document.getElementById('login-page').style.display = 'flex';
+        }
+      } else {
+        document.getElementById('login-page').style.display = 'flex';
+      }
+      
+      // Initial data load
+      setTimeout(async () => {
+        try {
+          await fetchUsers();
+          await fetchInventory();
+        } catch (error) {
+          console.warn('Initial data load failed:', error);
+        }
+      }, 500);
+    }
+
+    function updateDateDisplay() {
+      const now = new Date();
+      document.getElementById('date-display').textContent = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      setTimeout(updateDateDisplay, 60000);
+    }
+
+    // Make functions globally available
+    window.login = login;
+    window.logout = logout;
+    window.showAddStaffModal = showAddStaffModal;
+    window.closeAddStaffModal = closeAddStaffModal;
+    window.addStaff = addStaff;
+    window.showEditStockModal = showEditStockModal;
+    window.closeEditStockModal = closeEditStockModal;
+    window.updateStock = updateStock;
+    window.deleteStock = deleteStock;
+    window.calculateEditSellingPrice = calculateEditSellingPrice;
+    window.calculateNewSellingPrice = calculateNewSellingPrice;
+    window.clearNewProductForm = clearNewProductForm;
+    window.addNewProduct = addNewProduct;
+    window.showConfirmation = showConfirmation;
+    window.closeConfirmationModal = closeConfirmationModal;
+    window.formatInputAsNumber = formatInputAsNumber;
+    window.filterInventory = filterInventory;
+    window.exportInventoryToCSV = exportInventoryToCSV;
+    window.activateSection = activateSection;
+
+    window.onload = init;
+  </script>
+</body>
+</html>
